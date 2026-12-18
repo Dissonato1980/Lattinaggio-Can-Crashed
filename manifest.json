@@ -1,13 +1,13 @@
 {
- "name": "Lattinaggio",
- "short_name": "Lattinaggio",
+ "name": "Can Crashed",
+ "short_name": "Can Crashed",
  "lang": "it",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
  "orientation": "portrait",
- "background_color": "#6d6870",
- "theme_color": "#6d6870",
+ "background_color": "#15173a",
+ "theme_color": "#15173a",
  "icons": [
   {
    "src": "icona-512.png",
