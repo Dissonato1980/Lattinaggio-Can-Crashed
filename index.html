@@ -144,7 +144,7 @@ button:active{transform:translateY(3px);box-shadow:0 1px 0 #c98f10}
   <div class="cima"><button class="piano aud" aria-pressed="false">Audio sì</button><span class="mon" aria-label="Monete"></span></div>
   <canvas id="pc" role="img" aria-label="La tua lattina: toccala per schiacciarla"></canvas>
   <div class="tasti"><button id="solo">Gioca</button><button id="duo">In due</button><button id="online">Online</button><button id="apriros">Lattine</button><button id="apripote">Poteri</button></div>
-  <span class="ver">Versione v29</span>
+  <span class="ver">Versione v30</span>
 </main>
 <section id="ros" hidden>
   <div class="cima"><button class="piano casa" style="color:var(--ink)">Indietro</button><h2>Le mie lattine</h2><span class="mon"></span></div>
@@ -863,9 +863,13 @@ const specks=Array.from({length:420},()=>[sr()*5-2.5,sr()*34-5,sr()]);
 const cracks=Array.from({length:7},(_,i)=>{let x=sr()*4-2,y=i*3-1;return Array.from({length:6},()=>[x+=sr()*.5-.25,y+=sr()*.3])});
 const cloths=[['#fff',.5],['#e0342b',.34],['#ffc93c',.42],['#fff',.36],['#1763c6',.5],['#f2a7a0',.4],['#fff',.46]];
 function line(y,t){flat(-BX,S.lv==3&&y<2?CURB:BXR,y,y+t,'#fffdf2')}
-function tag(txt,x,y,bg,fg){
-  pill(txt,...P(x,y),bg,fg);
+// targhette delle linee: tutte fuori dal campo, a sinistra del bordo. Senza spazio stanno oltre la linea: la Massima sopra, la Minima sotto
+let targhette=[];
+function targa(txt,x,y){
+  g.font='700 14px Rubik,sans-serif';const w=g.measureText(txt).width+14,[a,b]=P(x,y),su=txt=='Massima'?-1:1,fuori=a-6-w>=4;
+  return[fuori?a-6-w/2:6+w/2,b+su*(fuori?9:17),w];
 }
+function tag(txt,x,y,bg,fg){const[a,b,w]=targa(txt,x,y);targhette.push([a,b,w]);pill(txt,a,b,bg,fg)}
 function pill(txt,a,b,bg,fg){
   g.font='700 14px Rubik,sans-serif';const w=g.measureText(txt).width+14,l=clamp(a-w/2,6,W-w-6);
   g.fillStyle=bg;g.beginPath();g.roundRect(l,b-12,w,23,6);g.fill();g.fillStyle=fg;g.textAlign='center';g.textBaseline='middle';g.fillText(txt,l+w/2,b);
@@ -1840,7 +1844,7 @@ function miniCurva(){   // pianta a L
 }
 function mini(){
   if(curvo())return miniCurva();
-  const A=alto(),y=ST+(A?(inLez()?178:120):H*.2<130?130:H*.2),h=A?H*(inLez()?.46:.4)-y:clamp(H*.36,150,260),w=A?40:h*.36,x=W-w-10,k=h/(MAX+1.6),Y=v=>y+h-(v+.6)*k,X=v=>x+(v+BX)/(BX+BXR)*w;
+  const A=alto(),y=ST+(A?(inLez()?178:134):H*.2<130?130:H*.2),h=A?H*(inLez()?.46:.4)-y:clamp(H*.36,150,260),w=A?40:h*.36,x=W-w-10,k=h/(MAX+1.6),Y=v=>y+h-(v+.6)*k,X=v=>x+(v+BX)/(BX+BXR)*w;
   g.fillStyle='#2b2430';g.beginPath();g.roundRect(x-4,y-4,w+8,h+8,8);g.fill();g.fillStyle=S.lv==2?'#7a6448':'#7f7a80';g.fillRect(x,y,w,h);if(S.lv==5){g.fillStyle='#8a6b45';g.fillRect(x,y,w,h)}if(S.lv==2||S.lv==5){g.fillStyle='#8b8e94';g.fillRect(X(-CURB),y,X(CURB)-X(-CURB),h)}
   g.fillStyle=muro()?'#c4ad8c':'#d8584f';g.fillRect(x,y,w,Y(MAX)-y);if(muro()){g.fillStyle='#7d6a52';g.fillRect(x,Y(MAX)-4,w,4)}g.fillStyle='#d9b24f';g.fillRect(x,Y(MAX),w,(MAX-MIN)*k);
   for(const p of S.patches){g.fillStyle={acqua:'#7cc3dd',ghiaia:'#c9b898',tombino:'#4b4650',aghi:'#c98d48',radice:'#4b3425',foglie:'#d08a3a',buca:'#3d3a40',lastra:'#e9e2d2',erba:'#6f8f4a'}[p.k];g.beginPath();g.ellipse(X(p.x),Y(p.y),p.rx*w/(BX+BXR),p.ry*k,0,0,7);g.fill()}
@@ -1856,7 +1860,7 @@ function draw(){
   scene();
   const all=[...S.cans];if(live&&!all.includes(live))all.push(live);
   if(S.lv==1)via(cartelli)();
-  const dietro=S.lv==6||S.lv==9,targhe=()=>{
+  const dietro=S.lv==6||S.lv==9,targhe=()=>{targhette=[];
     if(S.lv==7){for(const[t,v,a,b]of[['Minima',MIN,'#fff6df','#2b2430'],['Massima',MAX,'#e0342b','#fff']]){const x=v-CY,y=CT-.1;if(S.mode!='home'&&dp(x,y)>1.2&&!coperto(x,y)&&(t!='Minima'||S.mode!='aim'||S.kc))tag(t,x,y,a,b)}return}
     if(S.mode=='home')return;if(S.mode!='aim'&&cam.y<MIN-1.5){tag('Minima',-BX-.1,MIN,'#fff6df','#2b2430')}if(!muro())tag('Massima',-BX-.1,MAX,'#e0342b','#fff')};if(dietro)targhe();
   [...all.map(c=>[curvo()?dp(c.x,c.y)+cam.y:c.y,can,c]),...cars.map(c=>[c.y,auto,c]),...(S.gente||[]).map(p=>[p.y,persona,p]),...(S.pigne||[]).map(p=>[p.y,S.lv==8?cono:S.lv==5?ghianda:pigna,p]),...(S.lv==7?VICOLO7.map(([x,y])=>[dp(x,y)+cam.y,()=>vaso(x,y)]):S.lv==8?CANTIERE:S.lv==9?CAMPO9:S.lv==2?BOSCO:S.lv==4?CORTILE:S.lv==5?QUERCETO:S.lv==6?PIAZZA:S.lv==1?[[16+OFF,via(passante)],[12.5+OFF,via(sinistra)],[12.4+OFF,via(giardino)],[12.9+OFF,via(segnale)],[9.1+OFF,via(carro)]]:[])].sort((a,b)=>b[0]-a[0]).forEach(([,f,c])=>f(c));
@@ -1873,7 +1877,7 @@ function draw(){
     const b=best();
     if(b){g.strokeStyle='#fff';g.lineWidth=3;g.setLineDash([7,5]);g.beginPath();g.moveTo(...(curvo()?P(b.x-R,b.y):P(b.x,muro()?b.y+R:b.y-R)));g.lineTo(...(curvo()?P(MAX-CY,b.y):P(b.x,MAX)));g.stroke();g.setLineDash([])}
     // etichette ai lati, rosso a sinistra e blu a destra, con un filo fino alla lattina
-    const SX=v=>curvo()?P(v-CY,CT-.1):[P(-BX-.1,v)[0],P(0,v)[1]],messe=[];if(!muro())messe.push([Math.max(SX(MAX)[0],36),SX(MAX)[1]]);messe.push([Math.max(SX(MIN)[0],36),SX(MIN)[1]]);   // targhette già presenti
+    const SX=v=>{const t=v==MAX?'Massima':'Minima';return curvo()?targa(t,v-CY,CT-.1):targa(t,-BX-.1,v)},messe=[];if(!muro())messe.push(SX(MAX));messe.push(SX(MIN));   // targhette già presenti
     for(const c of S.cans.filter(valid).sort((a,b)=>av(b)-av(a))){
       const[px,py]=P(c.x,c.y),s=c.p?1:-1,y0=py,l0=s<0?Math.max(W/2-Math.min(W*.24,150),Math.max(SX(MIN)[0],36)+70):W/2+Math.min(W*.24,150),lx=Math.abs(px-l0)<52?px-s*64:l0;let ly=y0;while(messe.some(([a,b])=>Math.abs(a-lx)<66&&Math.abs(b-ly)<25))ly+=6;messe.push([lx,ly]);
       g.strokeStyle='#fff6df';g.lineWidth=1.5;g.beginPath();g.moveTo(px+Math.sign(lx-px)*F/dp(c.x,c.y)*R,py);g.lineTo(lx,ly);g.stroke();
@@ -1881,6 +1885,8 @@ function draw(){
     }
   }else if(S.mode!='intro')mini();
   if(!dietro)targhe();
+  // se una lattina finisce sotto una targhetta, si vede la lattina
+  for(const c of all){if(dp(c.x,c.y)<.7)continue;const[x,y]=P(c.x,c.y),q=F/dp(c.x,c.y)*R*1.2;if(targhette.some(([a,b,w])=>Math.abs(a-x)<w/2+q&&Math.abs(b-y)<12+q))can(c)}
 }
 // ---- lattina grande: k=0 intera, k=1 schiacciata ----
 // Le etichette sono disegnate in un riquadro di 200 x 330, centrato in orizzontale.
