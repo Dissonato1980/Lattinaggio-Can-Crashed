@@ -122,7 +122,7 @@ button:active{transform:translateY(3px);box-shadow:0 1px 0 #c98f10}
 #pote article button{grid-column:1/-1;color:var(--ink);margin-top:10px}#pote article button:disabled{background:#3b7176;color:#fff;box-shadow:none;cursor:default}
 #rete{z-index:5;top:50%;bottom:auto;transform:translate(-50%,-50%);box-shadow:0 0 0 100vmax #15083099;user-select:text;-webkit-user-select:text}#rete p{overflow-wrap:anywhere;margin:10px 0 16px}#rb{display:grid;gap:12px;margin-top:14px}#rb .sec{background:#eddcae;box-shadow:0 4px 0 #c9b47c}#rn input{display:block;width:100%;margin-top:4px;min-height:46px;border:3px solid var(--ink);border-radius:12px;background:#fff;padding:0 12px}#home.rete #l6{grid-column:auto}#home.rete .names{flex-shrink:0}
 #linea{position:fixed;z-index:4;left:12px;right:92px;bottom:calc(16px + var(--sb));width:fit-content;background:var(--ink);color:#fff;border-radius:12px;padding:10px 14px;font-size:15px;pointer-events:none}
-#home.rete #l0,#home.rete .names label+label{display:none}#home.rete .names{grid-template-columns:1fr}#next:disabled{background:#eddcae;box-shadow:none}
+#home.rete #l0,#home.rete .names label+label{display:none}#home.rete .names{grid-template-columns:1fr}#next:disabled,#rb button:disabled{background:#eddcae;box-shadow:none}
 #pot{position:fixed;right:10px;bottom:calc(16px + var(--sb));display:grid;gap:10px;z-index:2}
 #pot button{--f:0;--c:var(--red);width:66px;height:66px;min-height:0;padding:0;border-radius:50%;border:4px solid var(--ink);color:#fff;box-shadow:none;background:linear-gradient(to top,var(--c) calc(var(--f)*100%),#4b4454 calc(var(--f)*100%));display:grid;place-content:center;justify-items:center;font-size:13px;line-height:1;gap:2px;text-shadow:0 1px 2px #0009}
 #pot svg{width:26px;height:26px}#pot .ok{border-color:#fff;animation:pronto 1.4s infinite}#pot .su{border-color:#fff;background:var(--sun);color:var(--ink);text-shadow:none;transform:translateX(-10px) scale(1.08)}
@@ -135,7 +135,7 @@ button:active{transform:translateY(3px);box-shadow:0 1px 0 #c98f10}
   <div class="cima"><button class="piano aud" aria-pressed="false">Audio sì</button><span class="mon" aria-label="Monete"></span></div>
   <canvas id="pc" role="img" aria-label="La tua lattina: toccala per schiacciarla"></canvas>
   <div class="tasti"><button id="solo">Gioca</button><button id="duo">In due</button><button id="online">Online</button><button id="apriros">Lattine</button><button id="apripote">Poteri</button></div>
-  <span class="ver">Versione v25</span>
+  <span class="ver">Versione v27</span>
 </main>
 <section id="ros" hidden>
   <div class="cima"><button class="piano casa" style="color:var(--ink)">Indietro</button><h2>Le mie lattine</h2><span class="mon"></span></div>
@@ -205,7 +205,7 @@ let S={mode:'home',names:['Rosso','Blu'],lv:1,wins:[0,0],starter:0,t:0,round:1,c
 let live=null,aim=null,kick=0,wait=0,slow=1,W=1,H=1,F=1,HZ=1,paused=0,knocked=[];
 const cam={y:-3,h:3,x:0,tb:.68};
 const rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-const who=()=>typeof S.lez=='number'?(S.demo?1:0):(S.starter+S.t)%2;
+const who=()=>S.attesa?0:typeof S.lez=='number'?(S.demo?1:0):(S.starter+S.t)%2;
 const muro=()=>!!LV[S.lv].muro;
 const cm=c=>Math.max(0,Math.round((MAX-(muro()?c.y+R:c.y-R))*100));   // bordo posteriore -> linea massima
 const valid=c=>!c.out&&c.y+R>=MIN&&c.y-R<=MAX;
@@ -337,6 +337,7 @@ function startTurn(){
   turno();hud();
 }
 function turno(){
+  if(S.attesa)return say(N&&N.copiato?'Link copiato: mandalo al tuo amico. Intanto fai qualche tiro di prova':'Aspetto il tuo amico. Intanto fai qualche tiro di prova');
   if(inLez())return;
   const b=best();
   if(cpu())return say(S.names[live.p]+' prende la mira'+(b?`. In testa ${S.names[b.p]}, a ${cm(b)} cm`:''));
@@ -477,6 +478,7 @@ function settle(){
   say(m);jingle(valid(l));S.mode='done';wait=1.9;
 }
 function nextTurn(){
+  if(S.attesa){S.cans=S.cans.filter(c=>!c.out).slice(-4);return startTurn()}
   if(inLez())return avanti();
   S.cans=S.cans.filter(c=>!c.out);S.t++;
   if(S.t<CANS*2)return startTurn();
@@ -500,7 +502,7 @@ function showEnd(){
 $('next').onclick=()=>S.lez=='fine'?primaManche():S.rete?prontoRete():prossima();
 function prossima(){$('end').hidden=true;if(S.wins.some(n=>n>=LV[S.lv].win)){const perso=S.solo&&S.wins[1]>=LV[S.lv].win;S.wins=[0,0];S.round=0;if(S.lv<6&&!perso){level(S.lv+1);camera(0,1);if(S.solo){S.names[1]=AVV[S.lv].n;S.des[1]=lattinaAvv()}}azzera()}S.round++;newRound()}
 function vista(v){
-  if(N)lascia();$('rete').hidden=true;$('next').disabled=false;
+  if(N)lascia();S.attesa=0;$('rete').hidden=true;$('next').disabled=false;
   tendina(false);$('end').hidden=$('hud').hidden=true;for(const i of['casa','ros','pote','home'])$(i).hidden=i!=v;
   if(S.mode!='home'||v=='casa'){S.mode='home';S.lez=null;S.demo=0;S.ferma=0;$('msg').dataset.k='';S.cans=[];S.patches=[];S.pigne=[];S.gente=[];level(3);camera(0,1)}live=aim=null;say('');
   if(v=='casa')palchi[0].metti(borsa.sel);if(v=='ros')scaffale(borsa.sel);if(v=='pote')poteri();
@@ -510,9 +512,9 @@ function quadri(solo,rete){
   LV.forEach((l,i)=>$('l'+i).children[2].textContent=solo?`${l.nome}, contro ${AVV[i].n}. Premio ${AVV[i].premio}`:l.nome);
 }
 const lattinaAvv=()=>AVV[S.lv].l==borsa.sel?(AVV[S.lv].l+1)%11:AVV[S.lv].l;
-const tendina=v=>{$('quadri').hidden=!!S.rete;$('esci').textContent=S.rete?'Lascia la sfida':'Torna alla Home';$('tendina').hidden=!v;$('apri').setAttribute('aria-expanded',v)};
+const tendina=v=>{$('quadri').hidden=!!S.rete;$('quadri').textContent=S.attesa?'Manda di nuovo il link':'Cambia quadro';$('esci').textContent=S.rete||S.attesa?'Lascia la sfida':'Torna alla Home';$('tendina').hidden=!v;$('apri').setAttribute('aria-expanded',v)};
 $('apri').onclick=()=>tendina($('tendina').hidden);
-$('menu').onclick=()=>vista('casa');$('quadri').onclick=()=>quadri(!!S.solo);
+$('menu').onclick=()=>vista('casa');$('quadri').onclick=()=>{if(S.attesa&&N){tendina(false);audio();return N.invia()}quadri(!!S.solo)};
 $('solo').onclick=()=>{audio();quadri(true)};$('online').onclick=()=>{audio();if(CLOUD)quadri(false,true);else cartello('Online in arrivo','Le sfide a distanza funzionano solo dal sito del gioco.',[['Torna alla Home',casa]])};$('duo').onclick=()=>{audio();quadri(false)};$('apriros').onclick=()=>{audio();vista('ros')};$('apripote').onclick=()=>{audio();vista('pote')};
 document.querySelectorAll('button.casa').forEach(e=>e.onclick=()=>vista('casa'));
 for(const i of[0,1])$('n'+i).onkeydown=e=>{if(e.key=='Enter'){e.preventDefault();e.target.blur()}};
@@ -579,11 +581,12 @@ function ascolta(){
   es.addEventListener('put',f(0));es.addEventListener('patch',f(1));es.addEventListener('cancel',()=>{es.close();n.su=false;n.giu=adesso();setTimeout(()=>N===n&&n.es===es&&ascolta(),3000)});
   es.onerror=()=>{if(N!==n||n.es!==es)return;if(n.su){n.su=false;n.giu=adesso()}if(es.readyState==2)setTimeout(()=>N===n&&n.es===es&&ascolta(),2000)};
 }
-const metti=(id,k,v,extra)=>fetch(ind(id,k)+'?print=silent',{method:'PUT',body:JSON.stringify(v),...extra});
+const scade=ms=>{const c=new AbortController();setTimeout(()=>c.abort(),ms);return c.signal};
+const metti=(id,k,v,extra)=>fetch(ind(id,k)+'?print=silent',{method:'PUT',body:JSON.stringify(v),signal:scade(8000),...extra});
 function manda(k,v){const s=JSON.stringify(v);N.r[k]=s;N.coda.push([k,s]);svuota()}
 async function svuota(){   // una voce alla volta, in ordine, e si riprova finché arriva
   const n=N;if(n.invio)return;n.invio=1;
-  while(N===n&&n.coda.length){const[k,s]=n.coda[0];try{const x=await metti(n.id,k,s);if(x.ok)n.coda.shift();else if(x.status==401||x.status==400){n.coda.shift();if(N===n)ascolta()}else throw 0}catch(e){await new Promise(r=>setTimeout(r,1200))}}
+  while(N===n&&n.coda.length){const[k,s]=n.coda[0];try{const x=await metti(n.id,k,s);if(x.ok)n.coda.shift();else if(x.status==401||x.status==400){n.coda.shift();n.rifiuti=(n.rifiuti||0)+1;if(N===n)ascolta()}else throw 0}catch(e){await new Promise(r=>setTimeout(r,1200))}}
   n.invio=0;
 }
 async function lampo(k,v){   // dati passeggeri: conta solo l'ultimo
@@ -591,7 +594,7 @@ async function lampo(k,v){   // dati passeggeri: conta solo l'ultimo
   while(N===n&&n.lampi[k]){const s=n.lampi[k];n.lampi[k]='';try{await metti(n.id,k,s)}catch(e){}}
   n.occ[k]=0;
 }
-const ricorda=()=>{try{localStorage.setItem(CH,JSON.stringify({id:N.id,io:N.io,t:Date.now(),tok:N.tok}))}catch(e){}},scorda=()=>{try{localStorage.removeItem(CH)}catch(e){}};
+const ricorda=()=>{try{localStorage.setItem(CH,JSON.stringify({id:N.id,io:N.io,t:Date.now(),tok:N.tok,m:N.mandato?1:0}))}catch(e){}},scorda=()=>{try{localStorage.removeItem(CH)}catch(e){}};
 const caso=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(b=>'abcdefghjkmnpqrstuvwxyz23456789ab'[b&31]).join('');
 const invito=()=>location.origin+location.pathname+'#sfida='+N.id;
 const viaHash=()=>{if(location.hash)history.replaceState(null,'',location.pathname+location.search)};
@@ -607,21 +610,34 @@ function lascia(){   // si esce: l'altro viene avvisato; se è già uscito, o no
   scorda();viaHash();stacca();
 }
 function creaSfida(lv){
-  vista('casa');collega(caso(12),0,'attesa');manda('q',{v:1,lv});manda('g0',{n:S.mioNome,l:borsa.sel});ricorda();attesa(lv);
+  vista('casa');collega(caso(12),0,'attesa');scriviStanza(lv);ricorda();attesa(lv);
 }
+function scriviStanza(lv){N.lv=lv;manda('q',{v:1,lv});manda('g0',{n:S.mioNome||S.names[0],l:borsa.sel});N.tr=adesso()}
 function attesa(lv){
-  const msg=`Ti sfido a Can Crashed! Quadro: ${LV[lv].nome}`;
-  cartello('Sfida pronta',`Quadro: ${LV[lv].nome}. Manda il link al tuo amico, poi torna qui: si parte appena entra.`,[
-    ['Manda il link',async b=>{const u=invito();try{if(navigator.share){await navigator.share({text:msg,url:u});return}}catch(e){if(e&&e.name=='AbortError')return}try{await navigator.clipboard.writeText(u);b.textContent='Link copiato!'}catch(e){$('rx').textContent=u}}],
-    ['Annulla',casa]]);
+  const msg=`Ti sfido a Can Crashed! Quadro: ${LV[lv].nome}`,n=N,entra=()=>{if(N===n&&n.stato=='attesa')allena(lv)};n.lv=lv;n.invia=invia0;
+  function invia0(){return invia($('rb').firstChild)}
+  const invia=async b=>{
+    const u=invito();n.manda=1;try{if(navigator.share){await navigator.share({text:msg,url:u});n.manda=0;entra();return}}catch(e){n.manda=0;if(e&&e.name=='AbortError')return}
+    try{await navigator.clipboard.writeText(u);n.copiato=1;entra()}catch(e){$('rx').textContent=u}
+  };
+  const annulla=b=>{if(b.dataset.ok)return casa();b.dataset.ok=1;b.textContent='Sicuro? Il link non funzionerà più'};
+  cartello('Sfida pronta',`Quadro: ${LV[lv].nome}. Manda il link al tuo amico, poi entri in campo e lo aspetti lì.`,[['Manda il link',invia],['Annulla la sfida',annulla]]);
+  pronta();
+}
+function allena(lv){   // mandato il link si entra in campo: tiri di prova finché arriva l'amico
+  if(S.attesa)return turno();const n=N;n.mandato=1;ricorda();S.names=[nomeOk((leggi('g0')||{}).n,'Rosso'),'In attesa…'];S.des=[borsa.sel,(borsa.sel+1)%11];S.solo=false;S.lez=null;S.demo=0;S.fatte=0;S.premio=[];
+  $('rete').hidden=true;for(const i of['casa','ros','pote','home','end'])$(i).hidden=true;$('hud').hidden=false;S.attesa=1;level(lv);camera(0,1);S.wins=[0,0];S.starter=0;S.round=1;azzera();newRound();if(S.mode=='intro')fineIntro();
+}
+function pronta(){   // il link si può mandare solo quando la stanza è davvero salvata
+  const b=$('rb').firstChild;if(!b||N.mandato)return;const v=N.coda.length>0||!N.su;if(b.disabled==v&&b.dataset.v)return;b.dataset.v=1;b.disabled=v;b.textContent=v?'Preparo la stanza…':'Manda il link';
 }
 function giocatori(){
   const a=leggi('g0')||{},b=leggi('g1')||{};S.names=[nomeOk(a.n,'Rosso'),nomeOk(b.n,'Blu')];S.des=[a,b].map(v=>LAT[v.l|0]?v.l|0:0);if(S.des[0]==S.des[1])S.des[1]=(S.des[0]+1)%11;
-  S.rete=1;S.io=N.io;S.solo=false;S.lez=null;S.demo=0;S.ferma=0;S.fatte=0;S.premio=[];$('rete').hidden=true;for(const i of['casa','ros','pote','home','end'])$(i).hidden=true;$('hud').hidden=false;N.stato='gioco';N.visto=adesso();ricorda();
+  S.attesa=0;S.rete=1;S.io=N.io;S.solo=false;S.lez=null;S.demo=0;S.ferma=0;S.fatte=0;S.premio=[];$('rete').hidden=true;for(const i of['casa','ros','pote','home','end'])$(i).hidden=true;$('hud').hidden=false;N.stato='gioco';N.visto=adesso();ricorda();
 }
 const pacco=()=>({lv:S.lv,st:S.starter,w:S.wins,rd:S.round,p:S.patches,g:S.pigne||[]});
 function avvia(){   // chi invita prepara la prima manche
-  giocatori();level(num((leggi('q')||{}).lv,1,6)|0);camera(0,1);S.wins=[0,0];S.starter=Math.random()<.5?0:1;S.round=1;azzera();N.m=0;newRound();manda('m0',pacco());
+  giocatori();level(num((leggi('q')||{}).lv,1,6)|0);camera(0,1);S.wins=[0,0];S.starter=Math.random()<.5?0:1;S.round=1;azzera();N.m=0;newRound();manda('m0',pacco());jingle(true);if(S.mode=='intro')say(`${S.names[1]} è entrato: si comincia!`);
 }
 function applica(m){   // l'altro riceve la manche già pronta
   const M=leggi('m'+m);if(!M)return;N.m=m;const lv=num(M.lv,1,6)|0,nuovo=M.rd==1;level(lv);S.wins=[num(M.w[0],0,9),num(M.w[1],0,9)];S.starter=M.st?1:0;S.round=num(M.rd,1,99);if(nuovo){camera(0,1);azzera()}
@@ -654,15 +670,21 @@ function prontoRete(){const b=$('next');b.disabled=true;b.textContent=`Aspetto $
 function tickRete(dt){
   const n=N,st=n.stato,o=altro();
   if(st=='invito'&&n.pronta&&!n.letto){
-    n.letto=1;const q=leggi('q'),a=leggi('g0');
-    if(!q||!a||n.r.u0!=null){stacca();viaHash();return cartello('Sfida non trovata','Questa sfida è finita o è stata annullata. Chiedi un nuovo link.',[['Torna alla Home',casa]])}
+    const q=leggi('q'),a=leggi('g0');
+    if((!q||!a)&&n.r.u0==null){n.da=n.da||adesso();if(adesso()-n.da<20000){if(adesso()-n.da>1500&&!n.detto){n.detto=1;cartello('Cerco la sfida…','Il tuo amico non è ancora collegato. Digli di aprire il gioco e di lasciarlo aperto.',[['Annulla',casa]])}return}}
+    n.letto=1;const id=n.id;
+    if(!q||!a||n.r.u0!=null){stacca();viaHash();return cartello('Sfida non trovata','Il tuo amico l’ha annullata, oppure è finita. Chiedigli un nuovo link, o riprova se ha appena riaperto il gioco.',[['Riprova',()=>{collega(id,1,'invito');cartello('Un attimo…','Sto cercando la sfida.',[['Annulla',casa]])}],['Torna alla Home',casa]])}
     if(n.r.g1!=null){stacca();viaHash();return cartello('Posto già preso','In questa sfida stanno già giocando in due. Chiedi un nuovo link, o creane una tu.',[['Torna alla Home',casa]])}
     const mio=S.names[0]=='Rosso'?'':S.names[0];
     cartello(`${nomeOk(a.n,'Un amico')} ti sfida!`,`Quadro: ${LV[num(q.lv,1,6)|0].nome}. Scrivi il tuo nome e accetta.`,[['Accetta la sfida',()=>{const v=$('rni').value.trim()||'Blu';try{localStorage.setItem('lattinaggio-nomi',JSON.stringify([v,S.names[1]]))}catch(e){}n.tok=caso(8);n.stato='entro';manda('g1',{n:v,l:borsa.sel,k:n.tok});cartello('Un attimo…','Sto entrando nella sfida.')}],['Non ora',casa]],mio);
   }
   if(st=='entro'&&!n.coda.length&&n.pronta&&n.su){const b=leggi('g1');if(b&&b.k===n.tok)giocatori();else if(b){stacca();viaHash();cartello('Posto già preso','Qualcuno è entrato prima di te. Chiedi un nuovo link.',[['Torna alla Home',casa]])}}
-  if(st=='attesa'&&n.r.g1!=null&&n.pronta)avvia();
-  if(st=='rientro'&&n.pronta){if(!leggi('q')||n.r['u'+o]!=null){lascia();return cartello('Sfida finita','Il tuo amico è uscito, o la sfida è stata chiusa.',[['Torna alla Home',casa]])}if(n.r.g1==null){n.stato='attesa';attesa(num(leggi('q').lv,1,6)|0)}else riparti()}
+  if(st=='attesa'){
+    if(n.r.g1!=null&&n.pronta)avvia();
+    else if(n.rifiuti>3){lascia();return cartello('Non riesco a creare la sfida','Il database rifiuta i dati: controlla le regole su Firebase.',[['Torna alla Home',casa]])}
+    else{if(!S.attesa)pronta();if(n.pronta&&n.su&&!n.coda.length&&(n.r.q==null||n.r.g0==null)&&adesso()-n.tr>1500)scriviStanza(n.lv)}   // stanza sparita: si riscrive
+  }
+  if(st=='rientro'&&n.pronta){if(!leggi('q')||n.r['u'+o]!=null){lascia();return cartello('Sfida finita','Il tuo amico è uscito, o la sfida è stata chiusa.',[['Torna alla Home',casa]])}if(n.r.g1==null){n.stato='attesa';const l=num(leggi('q').lv,1,6)|0;if(n.mandato){n.lv=l;attesa(l);allena(l)}else attesa(l)}else riparti()}
   if(N!==n)return;
   // collegamento
   const t=adesso(),e=$('linea');let avviso='';
@@ -685,13 +707,13 @@ function tickRete(dt){
 }
 function inizioRete(){
   if(!CLOUD)return;const h=(location.hash.match(/^#sfida=([a-z0-9]{12})$/)||[])[1];let v=null;try{v=JSON.parse(localStorage.getItem(CH))}catch(e){}if(v&&(!/^[a-z0-9]{12}$/.test(v.id)||Date.now()-v.t>864e5))v=null;
-  const torna=()=>{collega(v.id,v.io?1:0,'rientro');cartello('Un attimo…','Sto rientrando nella sfida.',[['Annulla',casa]])};
+  const torna=()=>{collega(v.id,v.io?1:0,'rientro');N.mandato=v.m;cartello('Un attimo…','Sto rientrando nella sfida.',[['Annulla',casa]])};
   if(h&&!(v&&v.id==h)){collega(h,1,'invito');cartello('Un attimo…','Sto cercando la sfida.',[['Annulla',casa]])}
   else if(h)torna();
-  else if(v)cartello('Hai una sfida in corso','Vuoi rientrare?',[['Rientra',torna],['Lasciala',()=>{collega(v.id,v.io?1:0,'gioco');lascia();casa()}]]);
+  else if(v)cartello('Hai una sfida in corso','Vuoi rientrare?',[['Rientra',torna],['Annullala',()=>{collega(v.id,v.io?1:0,'gioco');lascia();casa()}]]);
 }
 addEventListener('hashchange',()=>{if(/^#sfida=/.test(location.hash))location.reload()});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&N){N.visto=adesso();N.giu=adesso();ascolta()}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&N){if(N.manda&&N.stato=='attesa'&&!S.attesa)allena(N.lv);N.visto=adesso();N.giu=adesso();ascolta();svuota()}});
 // ---- comandi ----
 const reach=()=>clamp(H*(alto()?.26:.34),130,230);
 cv.onpointerdown=e=>{tendina(false);if(S.mode=='intro'){fineIntro();return}if(S.mode=='slide'&&!cpu())return frena();if(S.mode!='aim'||cpu())return;audio();cv.setPointerCapture(e.pointerId);aim={id:e.pointerId,x:e.clientX,y:e.clientY,pw:0,a:0}};
@@ -1589,7 +1611,7 @@ function draw(){
   [...all.map(c=>[c.y,can,c]),...cars.map(c=>[c.y,auto,c]),...(S.gente||[]).map(p=>[p.y,persona,p]),...(S.pigne||[]).map(p=>[p.y,S.lv==5?ghianda:pigna,p]),...(S.lv==2?BOSCO:S.lv==4?CORTILE:S.lv==5?QUERCETO:S.lv==6?PIAZZA:S.lv==1?[[16+OFF,via(passante)],[12.5+OFF,via(sinistra)],[12.4+OFF,via(giardino)],[12.9+OFF,via(segnale)],[9.1+OFF,via(carro)]]:[])].sort((a,b)=>b[0]-a[0]).forEach(([,f,c])=>f(c));
   if(S.lv==3){g.fillStyle='#ff7a3a1f';g.fillRect(0,0,W,H)}   // luce del tramonto
   for(const f of fx){const[x,y]=P(f.x,f.y,.1),u=F/Math.max(1,f.y-cam.y),k=f.t/.7;g.globalAlpha=1-k;g.strokeStyle=f.p?'#fff3df':'#c8fbff';g.lineWidth=u*.06*(1-k)+1;g.beginPath();g.ellipse(x,y,u*(.25+k*.9),u*(.18+k*.6),0,0,7);g.stroke();g.globalAlpha=1}
-  if(S.mode=='aim'&&!cpu()&&S.lv){   // secondi rimasti
+  if(S.mode=='aim'&&!cpu()&&S.lv&&!S.attesa){   // secondi rimasti
     const x=30,y=H-SB-36-clamp(H*.3,150,260)-38,k=clamp(orol/TEMPO,0,1),f=orol<5;g.fillStyle='#2b2430';g.beginPath();g.arc(x,y,23,0,7);g.fill();g.strokeStyle=f?'#e0342b':'#ffc93c';g.lineWidth=5;g.lineCap='round';g.beginPath();g.arc(x,y,18.5,-Math.PI/2,-Math.PI/2+6.283*k);g.stroke();g.lineCap='butt';
     g.fillStyle='#fff';g.font='700 18px Rubik,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(Math.ceil(Math.max(0,orol)),x,y+1);
   }
@@ -1789,7 +1811,7 @@ function tick(dt){
   if(!$('tendina').hidden&&!S.rete)return camera(dt);   // menu aperto: tutto fermo
   if(S.car&&/^(aim|kick|slide|done)$/.test(S.mode))for(const p of[0,1])for(const i of[0,1,2]){const f=S.car[p][i];if(f<1){S.car[p][i]=Math.min(1,f+dt/ricarica(p,i));if(S.car[p][i]>=1&&!(S.solo&&p||S.rete&&p!=S.io))tone(880+i*160,.18,.07,'triangle')}}
   if(S.mode!='intro'&&S.mode!='home'){passeggio(dt);if(S.mode!='slide')cammina(dt)}
-  if(S.mode=='aim'&&!cpu()&&S.lv){const o=orol;orol-=dt;if(orol<5&&Math.ceil(o)!=Math.ceil(orol)&&orol>0)tone(980,.06,.12,'square');
+  if(S.mode=='aim'&&!cpu()&&S.lv&&!S.attesa){const o=orol;orol-=dt;if(orol<5&&Math.ceil(o)!=Math.ceil(orol)&&orol>0)tone(980,.06,.12,'square');
     if(orol<=0){if(aim&&aim.pw>.06)shoot(aim.pw,aim.a);else{if(S.rete)manda(kt('t'),{perso:1});perso()}}}
   if(S.mode=='slide'&&!S.rete&&cpu()&&live.fr&&!live.freno&&!live.out){const f=FR*(LV[S.lv].fr||1),d=f-(LV[S.lv].pend||0),v=live.vy,k=5*f-(LV[S.lv].pend||0);if(v>0&&live.y+v*v/(2*d)-R>MAX&&live.y+v*v/(2*k)>MAX-live.mano)frena()}
   if(S.mode=='aim'&&cpu()&&!S.rete){const q=live.cpu=live.cpu||piano();q.t+=dt;if(q.t>.5){const k=Math.min(1,(q.t-.5)/1.1),e=k*k*(3-2*k);aim={pw:q.pw*e,a:q.a*e};if(q.t>1.9){aim={pw:q.pw,a:q.a};shoot(q.pw,q.a)}}}
